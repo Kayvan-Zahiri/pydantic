@@ -765,7 +765,7 @@ class GenerateJsonSchema:
 
             return pattern
 
-        json_schema = self.str_schema(core_schema.str_schema(pattern=get_decimal_pattern(schema)))
+        json_schema: JsonSchemaValue = {'type': 'string', 'pattern': get_decimal_pattern(schema)}
         if self.mode == 'validation':
             multiple_of = schema.get('multiple_of')
             le = schema.get('le')
@@ -2263,7 +2263,7 @@ class GenerateJsonSchema:
                     return self.generate_inner(return_schema)
             case {'type': 'format' | 'to-string'}:
                 # FormatSerSchema or ToStringSerSchema
-                return self.str_schema(core_schema.str_schema())
+                return {'type': 'string'}
             case {'type': 'model'}:
                 # ModelSerSchema
                 return self.generate_inner(schema['schema'])

@@ -2109,6 +2109,30 @@ def test_str_length_config() -> None:
     }
 
 
+def test_str_length_config_not_applied_to_non_str_schemas() -> None:
+    class Sku:
+        @classmethod
+        def __get_pydantic_core_schema__(cls, source: Any, handler: GetCoreSchemaHandler) -> CoreSchema:
+            return core_schema.any_schema(serialization=core_schema.to_string_ser_schema())
+
+    class Model(BaseModel):
+        model_config = ConfigDict(str_min_length=3, str_max_length=5)
+
+        amount: Decimal
+        sku: Sku
+
+    # Neither is applied to `Decimal` validation or to serializer output, so neither belongs here.
+    assert Model.model_json_schema()['properties']['amount'] == {
+        'title': 'Amount',
+        'anyOf': [{'type': 'number'}, {'type': 'string', 'pattern': '^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$'}],
+    }
+    assert Model.model_json_schema(mode='serialization')['properties']['sku'] == {
+        'title': 'Sku',
+        'type': 'string',
+    }
+    assert Model(amount='1', sku='x').model_dump_json() == '{"amount":"1","sku":"x"}'
+
+
 def test_model_subclass_metadata():
     class A(BaseModel):
         """A Model docstring"""
