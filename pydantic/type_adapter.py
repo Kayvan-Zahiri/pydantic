@@ -765,7 +765,15 @@ class TypeAdapter(Generic[T]):
             # so we need to explicitly make it available to the JSON Schema generator:
             inputs_.append((key, mode, adapter.core_schema, adapter._config))
 
-        json_schemas_map, definitions = schema_generator_instance._generate_definitions(inputs_)
+        # Subclasses override the public method. Calling the private helper
+        # directly skips that override (https://github.com/pydantic/pydantic/issues/13950).
+        # The base implementation keeps the config-aware private path.
+        if type(schema_generator_instance).generate_definitions is GenerateJsonSchema.generate_definitions:
+            json_schemas_map, definitions = schema_generator_instance._generate_definitions(inputs_)
+        else:
+            json_schemas_map, definitions = schema_generator_instance.generate_definitions(
+                [(key, mode, schema) for key, mode, schema, _config in inputs_]
+            )
 
         json_schema: dict[str, Any] = {}
         if definitions:

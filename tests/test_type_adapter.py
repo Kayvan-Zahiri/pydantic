@@ -576,6 +576,22 @@ def test_ta_config_used_for_json_schemas() -> None:
     }
 
 
+def test_json_schemas_calls_overridden_generate_definitions() -> None:
+    """https://github.com/pydantic/pydantic/issues/13950"""
+    from pydantic.json_schema import GenerateJsonSchema
+
+    class CustomGenerateJsonSchema(GenerateJsonSchema):
+        def generate_definitions(self, inputs):
+            json_schemas_map, definitions = super().generate_definitions(inputs)
+            return {key: {**schema, 'title': 'Custom'} for key, schema in json_schemas_map.items()}, definitions
+
+    schemas, _ = TypeAdapter.json_schemas(
+        [('str', 'validation', TypeAdapter(str))],
+        schema_generator=CustomGenerateJsonSchema,
+    )
+    assert schemas[('str', 'validation')]['title'] == 'Custom'
+
+
 def defer_build_test_models(config: ConfigDict) -> list[Any]:
     class Model(BaseModel):
         model_config = config
